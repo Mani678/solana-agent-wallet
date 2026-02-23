@@ -1,0 +1,225 @@
+#!/usr/bin/env node
+require("dotenv").config();
+
+const { program } = require("commander");
+const { WalletFactory } = require("./wallet/WalletFactory");
+const { AgentBrain } = require("./agent/AgentBrain");
+const { AutonomousAgent } = require("./agent/AutonomousAgent");
+const { MockDeFiProtocol } = require("./dapp/MockDeFiProtocol");
+const { KoraClient } = require("./kora/KoraClient");
+const { runMultiAgentSimulation } = require("./agent/multiAgent");
+
+let chalk;
+try { chalk = require("chalk"); } catch { chalk = { cyan: s=>s, green: s=>s, yellow: s=>s, red: s=>s, gray: s=>s }; }
+
+program.name("agent-wallet").description("Solana Agentic Wallet v2 CLI").version("2.0.0");
+
+// ── wallet:create ─────────────────────────────────────────────────────────────
+program
+  .command("wallet:create")
+  .description("Create a new agent wallet with safe KeyManager")
+  .option("-n, --name <n>", "Agent name", "my-agent")
+  .option("--no-persist", "Do not save keypair to disk")
+  .option("--airdrop <sol>", "SOL to airdrop", "1")
+  .action(async (opts) => {
+    const wallet = await WalletFactory.create({
+      name: opts.name,
+      persist: opts.persist !== false,
+    });
+
+    console.log(chalk.green("\n✅ Wallet Created"));
+    console.log(`  Name    : ${wallet.name}`);
+    console.log(`  Address : ${wallet.address}`);
+    console.log(`  Key src : ${wallet.keyManager.getSource()}`);
+
+    await wallet.requestAirdrop(parseFloat(opts.airdrop));
+    console.log(`  Balance : ${await wallet.getSOLBalance()} SOL`);
+    console.log(`  Keys dir: ${process.env.KEYPAIR_DIR || "(in-memory only)"}\n`);
+  });
+
+// ── wallet:balance ────────────────────────────────────────────────────────────
+program
+  .command("wallet:balance <address>")
+  .description("Check SOL balance of any devnet address")
+  .action(async (address) => {
+    const { Connection, PublicKey, LAMPORTS_PER_SOL, clusterApiUrl } = require("@solana/web3.js");
+    const conn = new Connection(clusterApiUrl("devnet"), "confirmed");
+    const lamports = await conn.getBalance(new PublicKey(address));
+    console.log(`\n  ${address}`);
+    console.log(`  Balance: ${chalk.yellow((lamports / LAMPORTS_PER_SOL).toFixed(6))} SOL\n`);
+  });
+
+// ── wallet:simulate ───────────────────────────────────────────────────────────
+program
+  .command("wallet:simulate")
+  .description("Demonstrate transaction simulation (preflight) before sending")
+  .action(async () => {
+    const { Transaction, SystemProgram, PublicKey, LAMPORTS_PER_SOL } = require("@solana/web3.js");
+    const wallet = await WalletFactory.create({ name: "sim-test", persist: false });
+    await wallet.requestAirdrop(1);
+    console.log(chalk.cyan("\n🔬 Transaction Simulation Demo\n"));
+
+    // Simulate a valid transfer
+    console.log("Test 1: Simulate a VALID transaction...");
+    const validTx = new Transaction().add(
+      SystemProgram.transfer({
+        fromPubkey: wallet.publicKey,
+        toPubkey: new PublicKey("11111111111111111111111111111111"),
+        lamports: 1000,
+      })
+    );
+    const simResult = await wallet.simulateTransaction(validTx);
+    console.log(`  Result: ${simResult.ok ? chalk.green("PASS") : chalk.red("FAIL")} | CU: ${simResult.unitsConsumed}`);
+
+    // Simulate an INVALID transfer (more than balance)
+    console.log("\nTest 2: Simulate a transaction that WOULD FAIL (insufficient funds)...");
+    const badTx = new Transaction().add(
+      SystemProgram.transfer({
+        fromPubkey: wallet.publicKey,
+        toPubkey: new PublicKey("11111111111111111111111111111111"),
+        lamports: 999 * LAMPORTS_PER_SOL, // way more than balance
+      })
+    );
+    const badSim = await wallet.simulateTransaction(badTx);
+    console.log(`  Result: ${badSim.ok ? chalk.green("PASS (unexpected!)") : chalk.yellow("CAUGHT ✅ — tx aborted before broadcast")}`);
+    console.log(`  Error:  ${badSim.error}\n`);
+  });
+
+// ── kora:health ───────────────────────────────────────────────────────────────
+program
+  .command("kora:health")
+  .description("Check Kora paymaster node health")
+  .option("--url <url>", "Kora node URL", process.env.KORA_URL || "http://localhost:8080")
+  .action(async (opts) => {
+    const client = new KoraClient({ baseUrl: opts.url });
+    console.log(`\nChecking Kora node at ${opts.url}...`);
+    const health = await client.getHealth();
+    if (health.ok) {
+      console.log(chalk.green(`✅ Kora node healthy: ${JSON.stringify(health.status)}`));
+    } else {
+      console.log(chalk.yellow(`⚠️  Kora node not reachable: ${health.error}`));
+      console.log("  → Run: cargo install kora-cli && kora --config config/kora.toml rpc start --signers-config config/signers.toml");
+    }
+    console.log();
+  });
+
+// ── agent:run ─────────────────────────────────────────────────────────────────
+program
+  .command("agent:run")
+  .description("Run a single autonomous agent (Brain + Wallet separated)")
+  .option("-n, --name <n>", "Agent name", "solo-agent")
+  .option("-s, --strategy <s>", "Strategy: aggressive|conservative|lp|balanced", "balanced")
+  .option("-t, --ticks <n>", "Number of ticks", "8")
+  .option("--tick-ms <ms>", "Tick interval ms", "4000")
+  .option("--reactive", "Enable WebSocket reactive mode")
+  .action(async (opts) => {
+    const vaultWallet = await WalletFactory.create({ name: "vault", persist: false });
+    await vaultWallet.requestAirdrop(0.5);
+    const protocol = new MockDeFiProtocol(vaultWallet);
+
+    const wallet = await WalletFactory.create({ name: opts.name, persist: false });
+    await wallet.requestAirdrop(2);
+
+    const brain = new AgentBrain(opts.strategy);
+    const agent = new AutonomousAgent({
+      name: opts.name,
+      wallet,
+      brain,
+      protocol,
+      config: {
+        tickMs: parseInt(opts.tickMs),
+        maxTicks: parseInt(opts.ticks),
+        reactive: opts.reactive || false,
+      },
+    });
+
+    await agent.start();
+
+    const summary = agent.getSummary();
+    console.log(chalk.cyan("\n📊 Agent Summary:"));
+    console.log(`  Actions:     ${JSON.stringify(summary.actionSummary)}`);
+    console.log(`  Confidence:  ${summary.avgConfidence}`);
+    console.log(`  On-chain Tx: ${summary.txLog.length}`);
+    console.log(chalk.cyan("\n📊 Final Pool State:"));
+    console.log(JSON.stringify(protocol.getPoolState(), null, 2));
+  });
+
+// ── multi-agent ───────────────────────────────────────────────────────────────
+program
+  .command("multi-agent")
+  .description("Run 3-agent simulation (aggressive, conservative, LP) concurrently")
+  .action(async () => {
+    await runMultiAgentSimulation();
+  });
+
+// ── demo ──────────────────────────────────────────────────────────────────────
+program
+  .command("demo")
+  .description("Full demo: create wallet → simulate → deposit → swap → withdraw")
+  .action(async () => {
+    console.log(chalk.cyan.bold("\n🎓 Solana Agentic Wallet v2 — Full Demo\n"));
+
+    // Step 1: Create wallets via WalletFactory
+    console.log(chalk.yellow("Step 1: Create wallets via WalletFactory (KeyManager separated)"));
+    const agentWallet = await WalletFactory.create({ name: "demo-agent", persist: false });
+    const vaultWallet = await WalletFactory.create({ name: "demo-vault", persist: false });
+    await agentWallet.requestAirdrop(2);
+    await vaultWallet.requestAirdrop(0.5);
+    console.log(`  Agent : ${agentWallet.address} | key src: ${agentWallet.keyManager.getSource()}`);
+    console.log(`  Vault : ${vaultWallet.address}`);
+    console.log(`  Balance: ${await agentWallet.getSOLBalance()} SOL`);
+
+    // Step 2: Transaction simulation
+    console.log(chalk.yellow("\nStep 2: Preflight simulation before every transaction"));
+    const { Transaction, SystemProgram } = require("@solana/web3.js");
+    const testTx = new Transaction().add(
+      SystemProgram.transfer({ fromPubkey: agentWallet.publicKey, toPubkey: vaultWallet.publicKey, lamports: 1000 })
+    );
+    const sim = await agentWallet.simulateTransaction(testTx);
+    console.log(`  Simulation: ${sim.ok ? "✅ OK" : "❌ FAIL"} | CU consumed: ${sim.unitsConsumed}`);
+
+    // Step 3: Priority fees
+    console.log(chalk.yellow("\nStep 3: Dynamic priority fee estimation"));
+    const fee = await agentWallet._getEstimatedPriorityFee();
+    console.log(`  Estimated priority fee: ${fee} microLamports/CU`);
+
+    // Step 4: Protocol interactions
+    console.log(chalk.yellow("\nStep 4: Protocol interactions"));
+    const protocol = new MockDeFiProtocol(vaultWallet);
+    await protocol.deposit(agentWallet, 0.4);
+    await protocol.swap(agentWallet, 0.08);
+    const pos = protocol.getAgentPosition(agentWallet);
+    if (pos.shares > 0.01) await protocol.withdraw(agentWallet, pos.shares * 0.5);
+
+    // Step 5: WebSocket subscription
+    console.log(chalk.yellow("\nStep 5: WebSocket account subscription"));
+    const subId = agentWallet.subscribeToBalance(({ sol }) => {
+      console.log(`  🔔 WS event: balance = ${sol.toFixed(6)} SOL`);
+    });
+    console.log(`  Subscribed (id: ${subId}) — waiting 2s for events...`);
+    await new Promise(r => setTimeout(r, 2000));
+    await agentWallet.unsubscribeAll();
+
+    // Step 6: Brain decision demo
+    console.log(chalk.yellow("\nStep 6: AgentBrain decision (separated from wallet)"));
+    const brain = new AgentBrain("balanced");
+    const balance = await agentWallet.getSOLBalance();
+    const decision = await brain.decide({
+      solBalance: balance,
+      poolPosition: protocol.getAgentPosition(agentWallet),
+      poolState: protocol.getPoolState(),
+      tick: 1,
+    });
+    console.log(`  Brain decision: ${decision.action} (confidence: ${decision.confidence})`);
+    console.log(`  Reason: ${decision.reason}`);
+
+    // Summary
+    const finalBalance = await agentWallet.getSOLBalance();
+    const txCount = protocol.getTransactionLog().length;
+    console.log(chalk.green(`\n✅ Demo complete.`));
+    console.log(`  Final balance  : ${finalBalance.toFixed(6)} SOL`);
+    console.log(`  Protocol txns  : ${txCount}`);
+    console.log(`  Wallet tx log  : ${agentWallet.getTxLog().length} entries\n`);
+  });
+
+program.parse();

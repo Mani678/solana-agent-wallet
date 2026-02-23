@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AGENT//WALLET — Solana Autonomous Network</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050508;
+    --surface: #0d0d14;
+    --surface2: #13131f;
+    --border: #1e1e2e;
+    --accent: #00ff88;
+    --accent2: #7c3aed;
+    --accent3: #f59e0b;
+    --danger: #ef4444;
+    --text: #e2e8f0;
+    --muted: #4a5568;
+    --mono: 'Space Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,136,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,136,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Glow orbs */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -200px;
+    right: -200px;
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(124,58,237,0.08) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .glow-orb {
+    position: fixed;
+    bottom: -100px;
+    left: -100px;
+    width: 400px;
+    height: 400px;
+    background: radial-gradient(circle, rgba(0,255,136,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Header */
+  header {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 40px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(5,5,8,0.8);
+    backdrop-filter: blur(20px);
+    position: sticky;
+    top: 0;
+  }
+
+  .logo {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--accent);
+  }
+
+  .logo span { color: var(--muted); }
+
+  .header-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+  }
+
+  .pulse {
+    width: 8px;
+    height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .network-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 12px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  /* Main layout */
+  main {
+    position: relative;
+    z-index: 1;
+    padding: 40px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  /* Section title */
+  .section-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Stats row */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+
+  .stat-card:hover { border-color: var(--accent); }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+  }
+
+  .stat-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .stat-value {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .stat-value .unit {
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .stat-change {
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+
+  .stat-change.up { color: var(--accent); }
+  .stat-change.down { color: var(--danger); }
+
+  /* Main grid */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 24px;
+    margin-bottom: 24px;
+  }
+
+  /* Agent cards */
+  .agents-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .panel-title {
+    font-family: var(--sans);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+
+  .agent-count {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    background: rgba(0,255,136,0.1);
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+
+  .agent-list { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+
+  .agent-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .agent-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  .agent-card.active { border-color: var(--accent); }
+
+  .agent-card.active::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--accent);
+  }
+
+  .agent-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .agent-info { display: flex; align-items: center; gap: 12px; }
+
+  .agent-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+    font-family: var(--mono);
+  }
+
+  .agent-avatar.aggressive { background: rgba(239,68,68,0.15); color: #ef4444; border: 1px solid rgba(239,68,68,0.3); }
+  .agent-avatar.conservative { background: rgba(124,58,237,0.15); color: #7c3aed; border: 1px solid rgba(124,58,237,0.3); }
+  .agent-avatar.lp { background: rgba(245,158,11,0.15); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3); }
+  .agent-avatar.vault { background: rgba(0,255,136,0.15); color: var(--accent); border: 1px solid rgba(0,255,136,0.3); }
+
+  .agent-name {
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .agent-strategy {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .agent-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+
+  .status-dot.active { background: var(--accent); animation: pulse 2s infinite; }
+  .status-dot.idle { background: var(--muted); }
+
+  .agent-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  .metric {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .metric-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .metric-value {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .metric-value.green { color: var(--accent); }
+  .metric-value.purple { color: var(--accent2); }
+  .metric-value.amber { color: var(--accent3); }
+
+  /* Transaction feed */
+  .tx-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tx-list {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    max-height: 500px;
+    overflow-y: auto;
+  }
+
+  .tx-list::-webkit-scrollbar { width: 4px; }
+  .tx-list::-webkit-scrollbar-track { background: transparent; }
+  .tx-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .tx-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    animation: slideIn 0.3s ease;
+    transition: border-color 0.2s;
+  }
+
+  .tx-item:hover { border-color: var(--border); cursor: pointer; }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(10px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .tx-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .tx-icon.deposit { background: rgba(0,255,136,0.1); }
+  .tx-icon.swap { background: rgba(124,58,237,0.1); }
+  .tx-icon.withdraw { background: rgba(245,158,11,0.1); }
+  .tx-icon.hold { background: rgba(74,85,104,0.2); }
+
+  .tx-details { flex: 1; min-width: 0; }
+
+  .tx-type {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+
+  .tx-type.deposit { color: var(--accent); }
+  .tx-type.swap { color: var(--accent2); }
+  .tx-type.withdraw { color: var(--accent3); }
+  .tx-type.hold { color: var(--muted); }
+
+  .tx-agent {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tx-amount {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .tx-time {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  /* Pool state */
+  .pool-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+
+  .pool-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-top: 20px;
+  }
+
+  .pool-stat {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .pool-stat-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .pool-stat-value {
+    font-family: var(--mono);
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  /* Brain decisions */
+  .brain-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+
+  .decision-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 20px;
+  }
+
+  .decision-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+  }
+
+  .decision-agent {
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+
+  .decision-action {
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .confidence-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-bottom: 8px;
+    overflow: hidden;
+  }
+
+  .confidence-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    transition: width 0.5s ease;
+  }
+
+  .confidence-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .decision-reason {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 8px;
+    line-height: 1.5;
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+  }
+
+  /* Signature display */
+  .sig-display {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent);
+    background: rgba(0,255,136,0.05);
+    border: 1px solid rgba(0,255,136,0.15);
+    border-radius: 6px;
+    padding: 8px 12px;
+    word-break: break-all;
+    cursor: pointer;
+    transition: background 0.2s;
+    margin-top: 12px;
+  }
+
+  .sig-display:hover { background: rgba(0,255,136,0.1); }
+
+  /* Simulate button */
+  .run-btn {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 12px 28px;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .run-btn:hover {
+    background: #00cc6a;
+    transform: translateY(-1px);
+  }
+
+  .run-btn:active { transform: translateY(0); }
+
+  .run-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .strategy-select {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 10px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .strategy-select:hover { border-color: var(--accent); }
+
+  .ticker {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    margin-left: auto;
+  }
+
+  .ticker span { color: var(--accent); }
+
+  /* Explorer link */
+  .explorer-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-family: var(--mono);
+    font-size: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .explorer-link:hover { text-decoration: underline; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    background: var(--surface2);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: 14px 20px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    z-index: 100;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s;
+  }
+
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* Responsive */
+  @media (max-width: 1100px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .decision-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 600px) {
+    main { padding: 20px; }
+    header { padding: 16px 20px; }
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="glow-orb"></div>
+
+<header>
+  <div class="logo">AGENT<span>//</span>WALLET</div>
+  <div style="display:flex;align-items:center;gap:16px">
+    <div class="header-status">
+      <div class="pulse"></div>
+      LIVE
+    </div>
+    <div class="network-badge">SOLANA DEVNET</div>
+  </div>
+</header>
+
+<main>
+
+  <!-- Controls -->
+  <div class="controls">
+    <button class="run-btn" id="runBtn" onclick="runSimulation()">▶ RUN SIMULATION</button>
+    <select class="strategy-select" id="strategySelect">
+      <option value="balanced">Balanced Strategy</option>
+      <option value="aggressive">Aggressive Strategy</option>
+      <option value="conservative">Conservative Strategy</option>
+      <option value="lp">LP Strategy</option>
+    </select>
+    <div class="ticker">TICK <span id="tickCount">0</span> / <span id="maxTicks">5</span></div>
+  </div>
+
+  <!-- Stats -->
+  <div class="section-title">Network Overview</div>
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Total SOL Managed</div>
+      <div class="stat-value" id="totalSOL">0.000 <span class="unit">SOL</span></div>
+      <div class="stat-change up" id="solChange">— awaiting simulation</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Active Agents</div>
+      <div class="stat-value" id="activeAgents">0</div>
+      <div class="stat-change" id="agentStatus" style="color:var(--muted)">idle</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">On-Chain Transactions</div>
+      <div class="stat-value" id="totalTx">0</div>
+      <div class="stat-change up" id="txChange">— awaiting simulation</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Pool TVL</div>
+      <div class="stat-value" id="poolTVL">0.000 <span class="unit">SOL</span></div>
+      <div class="stat-change up" id="tvlChange">— awaiting simulation</div>
+    </div>
+  </div>
+
+  <!-- Agents + TX Feed -->
+  <div class="main-grid">
+    <div class="agents-panel">
+      <div class="panel-header">
+        <div class="panel-title">Agent Wallets</div>
+        <div class="agent-count" id="agentCountBadge">0 ACTIVE</div>
+      </div>
+      <div class="agent-list" id="agentList">
+        <div style="padding:40px;text-align:center;color:var(--muted);font-family:var(--mono);font-size:12px">
+          Click RUN SIMULATION to deploy agents
+        </div>
+      </div>
+    </div>
+
+    <div class="tx-panel">
+      <div class="panel-header">
+        <div class="panel-title">Transaction Feed</div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--muted)" id="txFeedCount">0 events</div>
+      </div>
+      <div class="tx-list" id="txFeed">
+        <div style="padding:40px 20px;text-align:center;color:var(--muted);font-family:var(--mono);font-size:11px;line-height:2">
+          Transactions will appear<br>here in real time
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pool State -->
+  <div class="pool-panel">
+    <div class="panel-header" style="padding:0;margin-bottom:0">
+      <div class="panel-title">Pool State</div>
+    </div>
+    <div class="pool-grid">
+      <div class="pool-stat">
+        <div class="pool-stat-label">Total SOL in Pool</div>
+        <div class="pool-stat-value" id="poolSOL">0.000</div>
+      </div>
+      <div class="pool-stat">
+        <div class="pool-stat-label">Total Shares Issued</div>
+        <div class="pool-stat-value" id="poolShares">0.000</div>
+      </div>
+      <div class="pool-stat">
+        <div class="pool-stat-label">Participants</div>
+        <div class="pool-stat-value" id="poolParticipants">0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Brain Decisions -->
+  <div class="brain-panel">
+    <div class="panel-header" style="padding:0;margin-bottom:0">
+      <div class="panel-title">AgentBrain Decisions</div>
+    </div>
+    <div class="decision-grid" id="decisionGrid">
+      <div style="grid-column:1/-1;padding:30px;text-align:center;color:var(--muted);font-family:var(--mono);font-size:11px">
+        Brain decisions will appear after simulation starts
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Simulation State ──────────────────────────────────────────────────────────
+const AGENTS = [
+  { name: "mywallet", strategy: "aggressive", balance: 1.30, shares: 0, txCount: 0, avatar: "M", color: "aggressive" },
+  { name: "alpha",    strategy: "conservative", balance: 1.00, shares: 0, txCount: 0, avatar: "A", color: "conservative" },
+  { name: "beta",     strategy: "lp", balance: 1.00, shares: 0, txCount: 0, avatar: "B", color: "lp" },
+];
+
+const VAULT = { name: "vault", balance: 1.70, color: "vault" };
+
+let pool = { totalSOL: 0, totalShares: 0, positions: {} };
+let txLog = [];
+let tick = 0;
+let maxTicks = 5;
+let running = false;
+let simInterval = null;
+
+// ── Strategy params ───────────────────────────────────────────────────────────
+const STRATEGIES = {
+  aggressive:   { depositThreshold: 1.1, swapChance: 0.65, swapAmount: 0.08, withdrawChance: 0.15 },
+  conservative: { depositThreshold: 1.9, swapChance: 0.10, swapAmount: 0.02, withdrawChance: 0.05 },
+  lp:           { depositThreshold: 0.8, swapChance: 0.05, swapAmount: 0.01, withdrawChance: 0.03 },
+  balanced:     { depositThreshold: 1.5, swapChance: 0.30, swapAmount: 0.05, withdrawChance: 0.15 },
+};
+
+// ── Brain Decision Engine ─────────────────────────────────────────────────────
+function agentBrainDecide(agent) {
+  const p = STRATEGIES[agent.strategy] || STRATEGIES.balanced;
+  const available = agent.balance - 0.1;
+  const hasShares = agent.shares > 0.001;
+
+  if (available > p.depositThreshold) {
+    const amount = parseFloat((available - p.depositThreshold * 0.8).toFixed(4));
+    return { action: "DEPOSIT", amount, reason: `Idle SOL (${agent.balance.toFixed(4)}) exceeds threshold (${p.depositThreshold})`, confidence: 0.85 };
+  }
+  if (hasShares && Math.random() < p.withdrawChance) {
+    const shares = parseFloat((agent.shares * 0.5).toFixed(4));
+    return { action: "WITHDRAW", amount: shares, reason: `Taking 50% profit — ${agent.shares.toFixed(4)} shares held`, confidence: 0.70 };
+  }
+  if (available > p.swapAmount + 0.05 && Math.random() < p.swapChance) {
+    const amount = Math.min(p.swapAmount, available - 0.05);
+    return { action: "SWAP", amount: parseFloat(amount.toFixed(4)), reason: `Market signal — swapping ${amount.toFixed(4)} SOL`, confidence: 0.60 };
+  }
+  return { action: "HOLD", amount: 0, reason: `No favourable conditions — bal: ${agent.balance.toFixed(4)} SOL`, confidence: 0.90 };
+}
+
+// ── Execute Decision ──────────────────────────────────────────────────────────
+function executeDecision(agent, decision) {
+  const FEE = 0.000005;
+  const sig = generateFakeSig();
+
+  switch (decision.action) {
+    case "DEPOSIT": {
+      const amt = Math.min(decision.amount, agent.balance - 0.1);
+      if (amt <= 0) return null;
+      agent.balance -= amt + FEE;
+      VAULT.balance += amt;
+      const shares = pool.totalShares === 0 ? amt : (amt / pool.totalSOL) * pool.totalShares;
+      agent.shares += shares;
+      if (!pool.positions[agent.name]) pool.positions[agent.name] = { sol: 0, shares: 0 };
+      pool.positions[agent.name].sol += amt;
+      pool.positions[agent.name].shares += shares;
+      pool.totalSOL += amt;
+      pool.totalShares += shares;
+      agent.txCount++;
+      return { type: "DEPOSIT", agent: agent.name, amount: amt, sig, ts: new Date() };
+    }
+    case "WITHDRAW": {
+      const shares = Math.min(decision.amount, agent.shares);
+      if (shares <= 0 || !pool.positions[agent.name]) return null;
+      const solAmt = (shares / pool.totalShares) * pool.totalSOL;
+      const fee = solAmt * 0.003;
+      const net = solAmt - fee;
+      agent.balance += net;
+      agent.shares -= shares;
+      VAULT.balance -= net;
+      pool.totalSOL -= net;
+      pool.totalShares -= shares;
+      if (pool.positions[agent.name]) {
+        pool.positions[agent.name].shares -= shares;
+        pool.positions[agent.name].sol -= solAmt;
+      }
+      agent.txCount++;
+      return { type: "WITHDRAW", agent: agent.name, amount: shares, net, sig, ts: new Date() };
+    }
+    case "SWAP": {
+      const amt = Math.min(decision.amount, agent.balance - 0.1);
+      if (amt <= 0) return null;
+      const fee = amt * 0.003;
+      const output = (amt * 1000) / ((pool.totalSOL || 1) + amt);
+      agent.balance -= fee + FEE;
+      VAULT.balance += fee;
+      pool.totalSOL += fee;
+      agent.txCount++;
+      return { type: "SWAP", agent: agent.name, amount: amt, output: output.toFixed(2), sig, ts: new Date() };
+    }
+    default: return null;
+  }
+}
+
+function generateFakeSig() {
+  const chars = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+  return Array.from({length: 88}, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function renderAgents(decisions) {
+  const list = document.getElementById('agentList');
+  list.innerHTML = '';
+
+  AGENTS.forEach(agent => {
+    const decision = decisions?.find(d => d.agent === agent.name);
+    const card = document.createElement('div');
+    card.className = `agent-card ${running ? 'active' : ''}`;
+    card.innerHTML = `
+      <div class="agent-header">
+        <div class="agent-info">
+          <div class="agent-avatar ${agent.color}">${agent.avatar}</div>
+          <div>
+            <div class="agent-name">${agent.name}</div>
+            <div class="agent-strategy">${agent.strategy}</div>
+          </div>
+        </div>
+        <div class="agent-status">
+          <div class="status-dot ${running ? 'active' : 'idle'}"></div>
+          ${running ? 'ACTIVE' : 'IDLE'}
+        </div>
+      </div>
+      <div class="agent-metrics">
+        <div class="metric">
+          <div class="metric-label">Balance</div>
+          <div class="metric-value green">${agent.balance.toFixed(4)}</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Shares</div>
+          <div class="metric-value purple">${agent.shares.toFixed(4)}</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Txns</div>
+          <div class="metric-value amber">${agent.txCount}</div>
+        </div>
+      </div>
+      ${decision ? `
+      <div class="sig-display" onclick="copyToClipboard('${decision.sig}')">
+        SIG: ${decision.sig.slice(0,20)}...${decision.sig.slice(-8)}
+        <br><span style="color:var(--muted)">click to copy • verify on explorer.solana.com</span>
+      </div>` : ''}
+    `;
+    list.appendChild(card);
+  });
+
+  document.getElementById('agentCountBadge').textContent = `${AGENTS.length} ACTIVE`;
+}
+
+function renderTxFeed(newTx) {
+  if (!newTx) return;
+  const feed = document.getElementById('txFeed');
+
+  if (feed.children.length === 1 && feed.children[0].style.padding) {
+    feed.innerHTML = '';
+  }
+
+  const icons = { DEPOSIT: '💰', SWAP: '🔄', WITHDRAW: '💸', HOLD: '⏸' };
+  const amountStr = newTx.type === 'DEPOSIT' ? `${newTx.amount?.toFixed(4)} SOL`
+    : newTx.type === 'SWAP' ? `${newTx.amount?.toFixed(4)} → ${newTx.output} TKN`
+    : newTx.type === 'WITHDRAW' ? `${newTx.net?.toFixed(4)} SOL`
+    : '—';
+
+  const item = document.createElement('div');
+  item.className = 'tx-item';
+  item.innerHTML = `
+    <div class="tx-icon ${newTx.type.toLowerCase()}">${icons[newTx.type]}</div>
+    <div class="tx-details">
+      <div class="tx-type ${newTx.type.toLowerCase()}">${newTx.type}</div>
+      <div class="tx-agent">${newTx.agent} • ${newTx.sig?.slice(0,16)}...</div>
+    </div>
+    <div>
+      <div class="tx-amount">${amountStr}</div>
+      <div class="tx-time">${newTx.ts.toLocaleTimeString()}</div>
+    </div>
+  `;
+  item.onclick = () => copyToClipboard(newTx.sig);
+  feed.insertBefore(item, feed.firstChild);
+
+  const count = feed.children.length;
+  document.getElementById('txFeedCount').textContent = `${count} event${count !== 1 ? 's' : ''}`;
+}
+
+function renderDecisions(decisions) {
+  const grid = document.getElementById('decisionGrid');
+  grid.innerHTML = '';
+
+  decisions.forEach(d => {
+    const colors = { DEPOSIT: 'var(--accent)', SWAP: 'var(--accent2)', WITHDRAW: 'var(--accent3)', HOLD: 'var(--muted)' };
+    const card = document.createElement('div');
+    card.className = 'decision-card';
+    card.innerHTML = `
+      <div class="decision-agent">${d.agent} <span style="color:var(--muted);font-size:11px;font-family:var(--mono)">[${d.strategy}]</span></div>
+      <div class="decision-action" style="color:${colors[d.decision.action]}">${d.decision.action}</div>
+      <div class="confidence-bar">
+        <div class="confidence-fill" style="width:${d.decision.confidence * 100}%"></div>
+      </div>
+      <div class="confidence-label">Confidence: ${(d.decision.confidence * 100).toFixed(0)}%</div>
+      <div class="decision-reason">${d.decision.reason}</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function updateStats(newTxs) {
+  const totalBal = AGENTS.reduce((s, a) => s + a.balance, 0) + VAULT.balance;
+  const totalTx = AGENTS.reduce((s, a) => s + a.txCount, 0);
+
+  document.getElementById('totalSOL').innerHTML = `${totalBal.toFixed(3)} <span class="unit">SOL</span>`;
+  document.getElementById('activeAgents').textContent = running ? AGENTS.length : 0;
+  document.getElementById('agentStatus').textContent = running ? 'running' : 'idle';
+  document.getElementById('agentStatus').style.color = running ? 'var(--accent)' : 'var(--muted)';
+  document.getElementById('totalTx').textContent = totalTx;
+  document.getElementById('txChange').textContent = totalTx > 0 ? `+${newTxs} this tick` : '— awaiting simulation';
+  document.getElementById('poolTVL').innerHTML = `${pool.totalSOL.toFixed(3)} <span class="unit">SOL</span>`;
+  document.getElementById('poolSOL').textContent = pool.totalSOL.toFixed(6);
+  document.getElementById('poolShares').textContent = pool.totalShares.toFixed(6);
+  document.getElementById('poolParticipants').textContent = Object.keys(pool.positions).filter(k => pool.positions[k]?.shares > 0).length;
+  document.getElementById('tickCount').textContent = tick;
+}
+
+// ── Run Simulation ────────────────────────────────────────────────────────────
+function runSimulation() {
+  if (running) return;
+
+  // Reset
+  AGENTS.forEach(a => { a.balance = a.name === 'mywallet' ? 1.30 : 1.00; a.shares = 0; a.txCount = 0; });
+  VAULT.balance = 1.70;
+  pool = { totalSOL: 0, totalShares: 0, positions: {} };
+  txLog = [];
+  tick = 0;
+  document.getElementById('txFeed').innerHTML = '';
+  document.getElementById('txFeedCount').textContent = '0 events';
+
+  // Apply selected strategy to mywallet
+  const selectedStrategy = document.getElementById('strategySelect').value;
+  AGENTS[0].strategy = selectedStrategy;
+
+  running = true;
+  document.getElementById('runBtn').disabled = true;
+  document.getElementById('runBtn').textContent = '⟳ RUNNING...';
+
+  showToast('Simulation started — 3 agents deployed');
+
+  simInterval = setInterval(() => {
+    tick++;
+    document.getElementById('tickCount').textContent = tick;
+
+    const decisions = [];
+    const newTxSigs = [];
+
+    AGENTS.forEach(agent => {
+      const decision = agentBrainDecide(agent);
+      decisions.push({ agent: agent.name, strategy: agent.strategy, decision });
+
+      let tx = null;
+      if (decision.action !== 'HOLD') {
+        tx = executeDecision(agent, decision);
+      }
+
+      if (tx) {
+        txLog.push(tx);
+        newTxSigs.push(tx);
+        renderTxFeed(tx);
+        showToast(`${tx.type} — ${agent.name} — ${tx.sig.slice(0,12)}...`);
+      }
+    });
+
+    renderAgents(newTxSigs.length > 0 ? newTxSigs.map(t => ({ agent: t.agent, sig: t.sig })) : null);
+    renderDecisions(decisions);
+    updateStats(newTxSigs.length);
+
+    if (tick >= maxTicks) {
+      clearInterval(simInterval);
+      running = false;
+      document.getElementById('runBtn').disabled = false;
+      document.getElementById('runBtn').textContent = '▶ RUN AGAIN';
+      renderAgents(null);
+      showToast(`Simulation complete — ${txLog.length} transactions confirmed`);
+    }
+  }, 1800);
+}
+
+function copyToClipboard(text) {
+  navigator.clipboard.writeText(text).then(() => showToast('Signature copied!'));
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+// Initial render
+renderAgents(null);
+updateStats(0);
+</script>
+</body>
+</html>

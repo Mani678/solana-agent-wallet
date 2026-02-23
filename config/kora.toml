@@ -1,0 +1,67 @@
+# kora.toml — Kora Paymaster Node Configuration
+# Reference: https://launch.solana.com/docs/kora/operators
+#
+# Deploy this alongside a Kora node to enable gasless transactions
+# for your agent wallets. Agents pay in SPL tokens; Kora sponsors SOL fees.
+
+[server]
+port = 8080
+host = "0.0.0.0"
+
+[rpc]
+# Solana RPC endpoint your Kora node uses
+url = "https://api.devnet.solana.com"
+
+[auth]
+# Set a bearer token to protect your Kora node in production
+# bearer_token = "your-secret-token"
+bearer_token = ""
+
+[metrics]
+# Prometheus metrics endpoint — monitor SOL costs vs token revenue
+enabled = true
+port = 9090
+
+[cache]
+# Optional Redis for reducing RPC calls at high throughput
+enabled = false
+# redis_url = "redis://localhost:6379"
+
+[fee]
+# Fee estimation strategy: "jupiter" for live prices, "mock" for testing
+pricing_source = "mock"
+# Max SOL fee Kora will sponsor per transaction (in lamports)
+max_fee_lamports = 5000
+# Margin Kora charges above network fee (as a multiplier)
+fee_multiplier = 1.1
+
+[validation]
+# Programs agents are allowed to interact with (empty = allow all for devnet)
+allowed_programs = [
+  "11111111111111111111111111111111",           # System Program
+  "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", # SPL Token
+  "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJe8bv", # Associated Token Program
+]
+
+# SPL tokens accepted as payment for fees
+[[validation.payment_tokens]]
+mint = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"  # USDC devnet
+decimals = 6
+symbol = "USDC"
+
+[[validation.payment_tokens]]
+mint = "So11111111111111111111111111111111111111112"     # Wrapped SOL
+decimals = 9
+symbol = "wSOL"
+
+[usage_limits]
+# Per-wallet transaction limit to prevent abuse
+max_transactions_per_wallet = 100
+# Cooldown between sponsored transactions (seconds)
+cooldown_seconds = 1
+
+[feepayer_policy]
+# What operations the Kora fee payer is allowed to perform
+allow_transfers = true
+allow_burns = false
+allow_approvals = false

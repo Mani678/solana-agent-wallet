@@ -1,0 +1,26 @@
+{
+  "name": "solana-agent-wallet",
+  "version": "2.0.0",
+  "description": "Production-grade autonomous agentic wallet system for Solana — safe key management, gasless Kora transactions, WebSocket subscriptions, priority fees, and AI agent simulation.",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "demo": "node src/cli.js demo",
+    "agent": "node src/cli.js agent:run",
+    "multi-agent": "node src/cli.js multi-agent",
+    "test": "node tests/wallet.test.js",
+    "airdrop": "node scripts/airdrop.js"
+  },
+  "dependencies": {
+    "@solana/web3.js": "^1.91.1",
+    "@solana/spl-token": "^0.4.6",
+    "bs58": "^5.0.0",
+    "dotenv": "^16.4.5",
+    "chalk": "^4.1.2",
+    "commander": "^12.0.0",
+    "node-fetch": "^2.7.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -1,0 +1,36 @@
+# signers.toml — Kora Signer Configuration
+# Reference: https://launch.solana.com/docs/kora/operators/signers
+#
+# This file configures the fee-paying keypair(s) for your Kora node.
+# The signer holds SOL to pay network fees on behalf of agents.
+#
+# PRODUCTION OPTIONS (choose one):
+#   - local:   Private key in environment variable (shown below)
+#   - turnkey: Turnkey.com managed key (MPC, no raw key exposure)
+#   - privy:   Privy.io embedded wallet infrastructure
+#   - vault:   HashiCorp Vault for enterprise secret management
+
+[signer_selection]
+# Round-robin distributes load across multiple signers
+strategy = "round-robin"
+
+[[signers]]
+type = "local"
+# Load from environment variable — NEVER hardcode keys in config files
+# Set: export KORA_SIGNER_KEY="<base58-private-key>"
+key_env = "KORA_SIGNER_KEY"
+
+# ── Production Alternative: Turnkey ──────────────────────────────────
+# [[signers]]
+# type = "turnkey"
+# api_public_key = "your-turnkey-api-public-key"
+# api_private_key_env = "TURNKEY_API_PRIVATE_KEY"
+# organization_id = "your-org-id"
+# private_key_id = "your-key-id"
+
+# ── Production Alternative: HashiCorp Vault ───────────────────────────
+# [[signers]]
+# type = "vault"
+# vault_url = "https://vault.example.com"
+# vault_token_env = "VAULT_TOKEN"
+# secret_path = "secret/solana/feepayer"
